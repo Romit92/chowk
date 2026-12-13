@@ -17,8 +17,8 @@ const LAYOUTS = {
 };
 const CATS = { classic: { id: 'classic', name: 'Classic', price: 150 }, prime: { id: 'prime', name: 'Prime', price: 240 }, recliner: { id: 'recliner', name: 'Recliner', price: 420 } };
 const ADMIN_USER = 'romit@chowk.app';
-const ADMIN_SALT = 'kao51at0my';
-const ADMIN_HASH = 'd7f61e449dcb86ce3be44d711ebda0e277980ea9f98d91d95574c4a639c04b3e';
+const ADMIN_SALT = 'eA77ZeumuS';
+const ADMIN_HASH = '6956c410eb4dbcdcd128706bfac9d46671da398ac11afb56771c8940a6529010';
 
 let db, client;
 
