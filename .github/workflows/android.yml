@@ -88,11 +88,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
-          gh release delete apk-latest --yes --cleanup-tag || true
-          gh release create apk-latest chowk.apk \
-            --title "Chowk APK (debug build)" \
-            --notes "Chowk wrapped as an Android app. Sideload: open the APK on the phone, allow install from this source, install, open Chowk." \
-            --latest
+          if ! gh release view apk-latest > /dev/null 2>&1; then
+            gh release create apk-latest \
+              --title "Chowk APK (debug build)" \
+              --notes "Chowk wrapped as an Android app. Sideload: open the APK on the phone, allow install from this source, install, open Chowk." \
+              --latest
+          fi
+          gh release upload apk-latest chowk.apk --clobber
 
       - uses: actions/upload-artifact@v4
         with:
