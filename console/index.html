@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Console — every project, one sign-in</title>
+<meta name="theme-color" content="#07080a" />
+<meta name="description" content="Romit's control panel: one sign-in to reach Chowk, Dime Dock, Greenlyhub and Echochord." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter+Tight:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+:root{
+  --ink:#07080a; --surface:#0f1216; --surface-2:#141821; --line:rgba(255,255,255,.08); --line-2:rgba(255,255,255,.14);
+  --text:#f2f1ee; --muted:#9aa1ad; --muted-2:#6b7280; --gold:#f4c65a; --gold-soft:rgba(244,198,90,.14);
+  --green:#5fd39a; --red:#ff6b6b;
+  --sans:'Inter Tight',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --serif:'Instrument Serif',Georgia,serif;
+  --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--ink);color:var(--text);font-family:var(--sans);font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(60vw 40vw at 12% -10%,rgba(244,198,90,.10),transparent 70%),radial-gradient(50vw 40vw at 92% 8%,rgba(63,123,214,.10),transparent 72%)}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.035em;line-height:1.05}
+p{margin:0}
+input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:8px}
+.wrap{position:relative;z-index:1;max-width:860px;margin:0 auto;padding:0 clamp(16px,4vw,32px) 48px}
+.mono{font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;height:66px}
+.brand{display:flex;align-items:center;gap:9px}
+.brand svg{width:22px;height:22px;color:var(--gold)}
+.brand b{font-family:var(--serif);font-weight:400;font-size:24px;letter-spacing:-.01em}
+.brand span{color:var(--muted-2);font-family:var(--mono);font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;margin-left:2px}
+.ghost{padding:8px 12px;border-radius:999px;border:1px solid var(--line-2);font-size:12.5px;color:var(--muted)}
+.ghost:hover{color:var(--text);background:rgba(255,255,255,.06)}
+
+/* login */
+.login{max-width:420px;margin:8vh auto 0;padding:26px;border:1px solid var(--line);border-radius:26px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.008))}
+.login .mark{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--gold-soft);color:var(--gold);margin-bottom:18px}
+.login .mark svg{width:22px;height:22px}
+.login h1{font-family:var(--serif);font-size:34px;font-weight:400;letter-spacing:-.02em}
+.login p{color:var(--muted);font-size:14px;margin:10px 0 20px}
+label.f{display:block;margin-bottom:12px}
+label.f span{display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted-2);margin-bottom:6px}
+.input{width:100%;padding:13px 14px;border-radius:12px;border:1px solid var(--line-2);background:rgba(255,255,255,.04);font-size:15px}
+.input:focus{outline:none;border-color:rgba(244,198,90,.55);background:rgba(244,198,90,.06)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 18px;border-radius:999px;font-size:14px;font-weight:500;transition:.22s var(--ease)}
+.btn-gold{background:var(--gold);color:#12100a;box-shadow:0 8px 30px rgba(244,198,90,.18)}
+.btn-gold:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.btn-ghost{border:1px solid var(--line-2);color:var(--text)}
+.btn-ghost:hover{background:rgba(255,255,255,.06)}
+.btn-block{width:100%}
+.hint{font-size:12px;color:var(--muted-2);margin-top:12px}
+
+/* console */
+.head{padding:14px 0 6px}
+.head .eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted-2)}
+.head h1{font-family:var(--serif);font-size:clamp(34px,7vw,50px);font-weight:400;letter-spacing:-.02em;margin:10px 0 8px}
+.head p{color:var(--muted);font-size:14.5px;max-width:52ch}
+.who{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:12.5px;color:var(--muted)}
+.chip{font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;padding:4px 8px;border-radius:6px;background:var(--gold-soft);color:var(--gold)}
+.cards{display:grid;gap:12px;margin-top:26px}
+.card{border:1px solid var(--line);border-radius:22px;padding:18px;background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.008));transition:.25s var(--ease)}
+.card:hover{border-color:rgba(244,198,90,.35);transform:translateY(-2px)}
+.card-top{display:flex;align-items:flex-start;gap:12px}
+.badge{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-family:var(--serif);font-size:19px;flex:0 0 auto;border:1px solid var(--line-2);background:rgba(255,255,255,.04)}
+.badge.gold{color:var(--gold);border-color:rgba(244,198,90,.4);background:var(--gold-soft)}
+.card h2{font-size:19px;letter-spacing:-.02em}
+.card .what{color:var(--muted);font-size:13px;margin-top:3px}
+.status{display:flex;align-items:center;gap:6px;margin-left:auto;font-family:var(--mono);font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:var(--green);white-space:nowrap}
+.status i{width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.status.wait{color:var(--gold)}
+.status.none{color:var(--muted-2)}
+.facts{display:grid;gap:6px;margin:14px 0 16px;padding-top:14px;border-top:1px solid var(--line)}
+.fact{display:flex;gap:10px;font-size:12.5px;color:var(--muted)}
+.fact b{font-weight:500;color:var(--muted-2);font-family:var(--mono);font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;min-width:74px;padding-top:3px}
+.fact span{min-width:0;overflow-wrap:anywhere}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions .btn{padding:11px 15px;font-size:13px}
+.note{margin-top:12px;font-size:12px;color:var(--muted-2);display:flex;gap:7px;align-items:flex-start}
+.note svg{width:14px;height:14px;flex:0 0 auto;margin-top:2px;color:var(--muted-2)}
+.foot{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted-2)}
+.foot b{color:var(--muted)}
+.hidden{display:none !important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2.5v19M2.5 12h19M5.2 5.2l13.6 13.6M18.8 5.2 5.2 18.8" stroke-linecap="round"/></svg>
+      <b>console</b><span>v1</span>
+    </div>
+    <button class="ghost hidden" id="signOut">Sign out</button>
+  </div>
+
+  <section id="loginView">
+    <div class="login">
+      <div class="mark"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M12 3 4.5 6.2v5c0 4.4 3.1 7.9 7.5 9.3 4.4-1.4 7.5-4.9 7.5-9.3v-5L12 3Z"/><path d="M8.8 11.9 11 14l4.2-4.6" stroke-linecap="round"/></svg></div>
+      <h1>One console.</h1>
+      <p>Every project in one place, behind one sign-in. This is the founder account.</p>
+      <label class="f"><span>Email</span><input class="input" id="email" value="romit@chowk.app" autocomplete="username" /></label>
+      <label class="f"><span>Password</span><input class="input" id="password" type="password" autocomplete="current-password" placeholder="••••••••••••" /></label>
+      <button class="btn btn-gold btn-block" id="signIn">Sign in</button>
+      <p class="hint" id="hint">Sessions last 12 hours on this device.</p>
+    </div>
+  </section>
+
+  <section id="consoleView" class="hidden">
+    <div class="head">
+      <div class="eyebrow">Control panel</div>
+      <h1>Everything you're building.</h1>
+      <p>Each card is one project. Where a console exists, the button opens it. Where one doesn't exist yet, the card says so.</p>
+      <div class="who"><span class="chip">Founder</span><span id="whoText">Romit Raj · romit@chowk.app</span></div>
+    </div>
+    <div class="cards" id="cards"></div>
+    <div class="foot">
+      <b>What is real here.</b> Chowk has a working console: districts, films, venues, screens, shows, bookings, pricing and operator accounts. Dime Dock, Greenlyhub and Echochord have no admin panel yet, so their cards say so instead of opening one. Project status reflects what is deployed today, not a plan.
+    </div>
+  </section>
+</div>
+
+<script>
+const FOUNDER = { email: 'romit@chowk.app', name: 'Romit Raj', salt: 'kao51at0my', hash: 'd7f61e449dcb86ce3be44d711ebda0e277980ea9f98d91d95574c4a639c04b3e' };
+const SESSION = 'console.session.v1';
+const TTL = 12 * 3600 * 1000;
+
+const PROJECTS = [
+  {
+    key: 'chowk', name: 'Chowk', what: 'Ticketing for films and live shows, district by district.',
+    badge: 'C', tone: 'gold', status: 'Live', statusTone: '',
+    facts: [
+      ['Site', 'romit92.github.io/chowk'],
+      ['Console', 'Districts · films · venues · shows · bookings · pricing · operators'],
+      ['Data', 'Demo inventory on this device — no payments yet'],
+    ],
+    actions: [
+      { label: 'Open console', href: 'https://romit92.github.io/chowk/#/admin', primary: true },
+      { label: 'Open app', href: 'https://romit92.github.io/chowk/' },
+    ],
+  },
+  {
+    key: 'dimedock', name: 'Dime Dock', what: 'Expense tracker for your own money, on your phone.',
+    badge: 'D', status: 'Live · v1.1', statusTone: '',
+    facts: [
+      ['Site', 'romit92.github.io/dimedock'],
+      ['Shipped', 'Android APK v1.1, data stays on the device'],
+      ['Admin', 'None'],
+    ],
+    actions: [{ label: 'Open app', href: 'https://romit92.github.io/dimedock/', primary: true }],
+    note: 'No admin panel built yet — there is nothing in the app that needs one so far.',
+  },
+  {
+    key: 'greenlyhub', name: 'Greenlyhub', what: 'Premium groceries and daily essentials.',
+    badge: 'G', status: 'Live · demo', statusTone: 'wait',
+    facts: [
+      ['Site', 'greenlyhub.onrender.com'],
+      ['Host', 'Render free plan — sleeps when idle'],
+      ['Admin', 'None'],
+    ],
+    actions: [{ label: 'Open site', href: 'https://greenlyhub.onrender.com/', primary: true }],
+    note: 'No admin panel built yet. It runs on demo data until a real database is connected.',
+  },
+  {
+    key: 'echochord', name: 'Echochord', what: 'Music app for Android — the successor to Surtal.',
+    badge: 'E', status: 'In progress', statusTone: 'wait',
+    facts: [
+      ['Build', 'Android app'],
+      ['Admin', 'None'],
+    ],
+    actions: [],
+    note: 'No web URL or admin panel recorded yet. Nothing to open from here until the next build is published.',
+  },
+];
+
+const $ = (s) => document.querySelector(s);
+const el = (tag, cls, html) => { const n = document.createElement(tag); if (cls) n.className = cls; if (html != null) n.innerHTML = html; return n; };
+
+async function sha256(text) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+function signedIn() {
+  try {
+    const raw = sessionStorage.getItem(SESSION);
+    if (!raw) return false;
+    const d = JSON.parse(raw);
+    return d.email === FOUNDER.email && Date.now() - d.at < TTL;
+  } catch (e) { return false; }
+}
+function show() {
+  const on = signedIn();
+  $('#loginView').classList.toggle('hidden', on);
+  $('#consoleView').classList.toggle('hidden', !on);
+  $('#signOut').classList.toggle('hidden', !on);
+}
+function card(p) {
+  const c = el('div', 'card');
+  c.appendChild(el('div', 'card-top', `
+    <div class="badge ${p.tone || ''}">${p.badge}</div>
+    <div style="min-width:0"><h2>${p.name}</h2><div class="what">${p.what}</div></div>
+    <div class="status ${p.statusTone || ''}"><i></i>${p.status}</div>`));
+  const facts = el('div', 'facts');
+  p.facts.forEach(([k, v]) => facts.appendChild(el('div', 'fact', `<b>${k}</b><span>${v}</span>`)));
+  c.appendChild(facts);
+  if (p.actions.length) {
+    const acts = el('div', 'actions');
+    p.actions.forEach((a) => {
+      const link = el('a', 'btn ' + (a.primary ? 'btn-gold' : 'btn-ghost'), a.label);
+      link.href = a.href;
+      if (a.href.startsWith('http')) { link.target = '_blank'; link.rel = 'noopener'; }
+      acts.appendChild(link);
+    });
+    c.appendChild(acts);
+  }
+  if (p.note) c.appendChild(el('div', 'note', `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3"><circle cx="8" cy="8" r="6.2"/><path d="M8 7.2v4M8 4.9v.2" stroke-linecap="round"/></svg><span>${p.note}</span>`));
+  return c;
+}
+function render() {
+  const box = $('#cards');
+  box.innerHTML = '';
+  PROJECTS.forEach((p) => box.appendChild(card(p)));
+}
+async function submit() {
+  const email = $('#email').value.trim().toLowerCase();
+  const pass = $('#password').value;
+  const hint = $('#hint');
+  const hash = await sha256(FOUNDER.salt + ':' + pass);
+  if (email === FOUNDER.email && hash === FOUNDER.hash) {
+    sessionStorage.setItem(SESSION, JSON.stringify({ email: FOUNDER.email, at: Date.now() }));
+    hint.textContent = 'Sessions last 12 hours on this device.';
+    hint.style.color = '';
+    show();
+  } else {
+    hint.textContent = 'Wrong email or password. Try again.';
+    hint.style.color = '#ffb3b3';
+  }
+}
+$('#signIn').addEventListener('click', submit);
+$('#password').addEventListener('keydown', (e) => { if (e.key === 'Enter') submit(); });
+$('#signOut').addEventListener('click', () => { sessionStorage.removeItem(SESSION); show(); });
+$('#whoText').textContent = `${FOUNDER.name} · ${FOUNDER.email}`;
+render();
+show();
+</script>
+</body>
+</html>
