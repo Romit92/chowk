@@ -74,27 +74,71 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Build debug APK
+      - name: Prepare signing
+        env:
+          KS_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          RUN_NO: ${{ github.run_number }}
         run: |
           set -e
-          cd android
+          test -n "$KS_B64"
+          test -n "$KS_PASS"
+          printf '%s' "$KS_B64" | base64 -d > "$RUNNER_TEMP/chowk.p12"
+          echo "KS_FILE=$RUNNER_TEMP/chowk.p12" >> "$GITHUB_ENV"
+          python3 - <<'PY'
+          import os, re
+          p = 'android/app/build.gradle'
+          s = open(p).read()
+          sign = """
+              signingConfigs {
+                  chowk {
+                      storeFile file(System.getenv('KS_FILE'))
+                      storeType 'PKCS12'
+                      storePassword System.getenv('KS_PASS')
+                      keyAlias 'chowk'
+                      keyPassword System.getenv('KS_PASS')
+                  }
+              }
+          """
+          assert 'signingConfigs' not in s, 'signingConfigs already present'
+          s = s.replace('android {\n', 'android {\n' + sign, 1)
+          assert 'release {' in s, 'no release build type found'
+          s = s.replace('release {', 'release {\n            signingConfig signingConfigs.chowk', 1)
+          s = re.sub(r'versionCode \d+', 'versionCode ' + os.environ['RUN_NO'], s, count=1)
+          s = re.sub(r'versionName "[^"]*"', 'versionName "1.0.' + os.environ['RUN_NO'] + '"', s, count=1)
+          open(p, 'w').write(s)
+          print('release signing prepared, versionCode', os.environ['RUN_NO'])
+          PY
+
+      - name: Build signed release APK
+        working-directory: android
+        env:
+          KS_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon --stacktrace
-          cp app/build/outputs/apk/debug/app-debug.apk ../chowk.apk
+          ./gradlew assembleRelease --no-daemon --stacktrace
+          cp app/build/outputs/apk/release/app-release.apk ../chowk.apk
           ls -la ../chowk.apk
+
+      - name: Verify APK
+        run: |
+          set -e
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BT/apksigner" verify --verbose --print-certs chowk.apk | head -12
+          "$BT/aapt" dump badging chowk.apk | grep -E "^package|sdkVersion|targetSdkVersion"
+          unzip -p chowk.apk assets/public/index.html | grep -c "Playfair Display"
 
       - name: Publish APK as a release asset
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
+          NOTES="Chowk for Android. Install: open the APK on the phone, allow install from this source, install, open Chowk. This build is signed with the Chowk release key, so later builds install straight over it. If an older Chowk build is already on the phone and Android refuses the update, uninstall it once and install this one."
           if ! gh release view apk-latest > /dev/null 2>&1; then
-            gh release create apk-latest \
-              --title "Chowk APK (debug build)" \
-              --notes "Chowk wrapped as an Android app. Sideload: open the APK on the phone, allow install from this source, install, open Chowk." \
-              --latest
+            gh release create apk-latest --title "Chowk APK" --notes "$NOTES" --latest
           fi
           gh release upload apk-latest chowk.apk --clobber
+          gh release edit apk-latest --title "Chowk APK" --notes "$NOTES"
 
       - uses: actions/upload-artifact@v4
         with:
