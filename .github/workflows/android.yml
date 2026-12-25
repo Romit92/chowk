@@ -61,6 +61,8 @@ jobs:
           cp index.html manifest.webmanifest sw.js www/
           cp icon-192.png icon-512.png maskable-512.png www/
           cp -r fonts www/
+          cp seat3d.js www/
+          cp -r vendor www/
           cat > capacitor.config.json <<'JSON'
           {
             "appId": "app.chowk.tickets",
