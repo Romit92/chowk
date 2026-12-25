@@ -87,6 +87,32 @@ label.f span{display:block;font-family:var(--mono);font-size:9.5px;letter-spacin
 .foot{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font-size:12px;color:var(--muted-2)}
 .foot b{color:var(--muted)}
 .hidden{display:none !important}
+
+/* ---------- glass layer · v1.2 ---------- */
+:root{ --g-line:rgba(255,255,255,.14); --g-blur:blur(22px) saturate(170%); --g-blur-sm:blur(14px) saturate(160%); }
+body::after{content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+  background:
+    radial-gradient(58% 40% at 6% -6%, rgba(244,198,90,.20), transparent 70%),
+    radial-gradient(50% 38% at 96% 4%, rgba(63,123,214,.18), transparent 72%),
+    radial-gradient(66% 44% at 44% 106%, rgba(167,139,250,.14), transparent 74%)}
+.card,.login,.facts,.foot,.badge,.input,.chip,.ghost,.btn-ghost{
+  background:linear-gradient(160deg,rgba(255,255,255,.095),rgba(255,255,255,.026));
+  border:1px solid var(--g-line);
+  box-shadow:0 28px 64px -34px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.13);
+  -webkit-backdrop-filter:var(--g-blur); backdrop-filter:var(--g-blur);
+}
+.login{border-radius:26px}
+.card{border-radius:22px}
+.facts{background:none; border:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; border-top:1px solid var(--line)}
+.foot{background:none; border:0; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; border-top:1px solid var(--line)}
+.badge{background:linear-gradient(160deg,rgba(255,255,255,.12),rgba(255,255,255,.04)); border-radius:12px}
+.badge.gold{background:linear-gradient(160deg,rgba(244,198,90,.24),rgba(244,198,90,.08)); border-color:rgba(244,198,90,.4)}
+.input{border-radius:12px}
+.input:focus{background:linear-gradient(160deg,rgba(244,198,90,.14),rgba(244,198,90,.05)); border-color:rgba(244,198,90,.5)}
+.chip{background:linear-gradient(160deg,rgba(244,198,90,.22),rgba(244,198,90,.07)); border-color:rgba(244,198,90,.36); border-radius:6px}
+.ghost,.btn-ghost{background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.03)); border-color:rgba(255,255,255,.18)}
+.card:hover{border-color:rgba(244,198,90,.4); box-shadow:0 34px 70px -34px rgba(0,0,0,.95), inset 0 1px 0 rgba(255,255,255,.16)}
+.topbar{border-bottom:1px solid rgba(255,255,255,.06)}
 </style>
 </head>
 <body>
@@ -137,7 +163,7 @@ const PROJECTS = [
     facts: [
       ['Site', 'romit92.github.io/chowk'],
       ['Console', 'Districts · films · venues · shows · bookings · pricing · operators'],
-      ['Data', 'Demo inventory on this device — no payments yet'],
+      ['Data', 'Catalogue on this device — bookings settle at the counter'],
     ],
     actions: [
       { label: 'Open console', href: 'https://romit92.github.io/chowk/#/admin', primary: true },
@@ -157,14 +183,14 @@ const PROJECTS = [
   },
   {
     key: 'greenlyhub', name: 'Greenlyhub', what: 'Premium groceries and daily essentials.',
-    badge: 'G', status: 'Live · demo', statusTone: 'wait',
+    badge: 'G', status: 'Live · sample data', statusTone: 'wait',
     facts: [
       ['Site', 'greenlyhub.onrender.com'],
       ['Host', 'Render free plan — sleeps when idle'],
       ['Admin', 'None'],
     ],
     actions: [{ label: 'Open site', href: 'https://greenlyhub.onrender.com/', primary: true }],
-    note: 'No admin panel built yet. It runs on demo data until a real database is connected.',
+    note: 'No admin panel built yet. It runs on sample data until a real database is connected.',
   },
   {
     key: 'echochord', name: 'Echochord', what: 'Music app for Android — the successor to Surtal.',
