@@ -259,7 +259,7 @@ function build(room) {
   // ceiling
   const ceil = new THREE.Mesh(
     new THREE.PlaneGeometry(wallX * 2, 90),
-    new THREE.MeshStandardMaterial({ color: 0x090b10, roughness: 1 })
+    new THREE.MeshStandardMaterial({ color: 0x151922, roughness: 1 })
   );
   ceil.rotation.x = Math.PI / 2;
   ceil.position.set(0, ceilY, zBack / 2 - 4);
@@ -281,7 +281,7 @@ function build(room) {
   scene.add(floor);
 
   // screen light on the room
-  const wash = new THREE.PointLight(0xdfe8ff, 2.2, screenW * 3.4, 2);
+  const wash = new THREE.PointLight(0xdfe8ff, 1.7, screenW * 3.4, 2);
   wash.position.set(0, screenCY, 1.6);
   scene.add(wash);
   const goldWash = new THREE.PointLight(0xf4c65a, 0.55, 34, 2);
@@ -338,14 +338,14 @@ function build(room) {
     const armMesh = new THREE.InstancedMesh(armGeo, armMat, list.length * 2);
     const topMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, metalness: 0.08 });
     const topMesh = new THREE.InstancedMesh(topGeo, topMat, list.length);
-    const topColor = new THREE.Color(BAND[band].cush).multiplyScalar(1.45);
+    const topColor = new THREE.Color(BAND[band].cush).multiplyScalar(1.25);
     const m = new THREE.Matrix4();
-    const tilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.16);
+    const tilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.16);
     const one = new THREE.Vector3(1, 1, 1);
     list.forEach((s, i) => {
       m.makeTranslation(s.x, s.y, s.z);
       seatMesh.setMatrixAt(i, m);
-      m.compose(new THREE.Vector3(s.x, s.y + 0.34, s.z - 0.2), tilt, one);
+      m.compose(new THREE.Vector3(s.x, s.y + 0.34, s.z + 0.2), tilt, one);
       backMesh.setMatrixAt(i, m);
       m.makeTranslation(s.x - 0.29, s.y + 0.14, s.z);
       armMesh.setMatrixAt(i * 2, m);
@@ -389,8 +389,8 @@ function build(room) {
     const g = new THREE.Group();
     const cush = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.27, 0.5), goldMat);
     const bk = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.6, 0.15), goldMat);
-    bk.position.set(0, 0.36, -0.2);
-    bk.rotation.x = -0.16;
+    bk.position.set(0, 0.36, 0.2);
+    bk.rotation.x = 0.16;
     const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.2, 3.4, 16, 1, true), beamMat);
     beam.position.set(0, 2.0, 0);
     g.add(cush, bk, beam);
@@ -406,6 +406,17 @@ function build(room) {
     raf = requestAnimationFrame(() => { raf = 0; renderer.render(scene, camera); });
   }
 
+  let prevSel = [];
+  let lastSel = [];
+  function placeMarks() {
+    selMarks.forEach((g, i) => {
+      const s = lastSel[i];
+      const p = s && positions[s.id];
+      if (!p || (seatView.on && s.id === seatView.seat)) { g.visible = false; return; }
+      g.position.set(p.x, p.y, p.z);
+      g.visible = true;
+    });
+  }
   function syncSelection() {
     const sel = [];
     seatRefs.forEach((r) => {
@@ -414,14 +425,97 @@ function build(room) {
       if (on) sel.push(r.seat);
     });
     meshes.forEach((m) => { if (m.instanceColor) m.instanceColor.needsUpdate = true; });
-    selMarks.forEach((g, i) => {
-      const s = sel[i];
-      const p = s && positions[s.id];
-      if (!p) { g.visible = false; return; }
-      g.position.set(p.x, p.y, p.z);
-      g.visible = true;
-    });
+    lastSel = sel;
+    placeMarks();
+    const ids = sel.map((s) => s.id);
+    const added = ids.filter((id) => prevSel.indexOf(id) === -1);
+    prevSel = ids;
+    if (seatView.on) {
+      if (ids.indexOf(seatView.seat) === -1) exitSeat();
+      else if (added.length) enterSeat(added[added.length - 1]);
+    }
     render();
+  }
+
+  // dim fill from the back of the hall so the audience silhouettes read
+  const backFill = new THREE.PointLight(0xf6d9a4, 0.5, 34, 2);
+  backFill.position.set(0, 3.4, zBack + 1.4);
+  scene.add(backFill);
+
+  // ---- view from this seat
+  const silMat = new THREE.MeshStandardMaterial({ color: 0x12161d, roughness: 1.0, metalness: 0.0 });
+  const headMesh = new THREE.InstancedMesh(new THREE.SphereGeometry(0.115, 16, 12), silMat, 400);
+  const shMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.52, 0.3, 0.26), silMat, 400);
+  headMesh.count = 0; shMesh.count = 0;
+  headMesh.frustumCulled = false; shMesh.frustumCulled = false;
+  scene.add(headMesh, shMesh);
+
+  const seatView = { on: false, seat: null, yaw: 0, pitch: 0, fov: 58 };
+  const screenCentre = new THREE.Vector3(0, screenCY, 0);
+  const allSeats = Object.values(positions);
+
+  function updateHeads(seatId) {
+    const p = positions[seatId];
+    if (!p) { headMesh.count = 0; shMesh.count = 0; return; }
+    const m = new THREE.Matrix4();
+    let n = 0;
+    for (let k = 0; k < allSeats.length && n < 400; k++) {
+      const r = allSeats[k];
+      if (r.ri >= p.ri) continue;               // only the rows between this seat and the screen
+      m.compose(new THREE.Vector3(r.x, r.y + 0.75, r.z + 0.04), new THREE.Quaternion(), new THREE.Vector3(1, 1.08, 1.02)); headMesh.setMatrixAt(n, m);
+      m.makeTranslation(r.x, r.y + 0.44, r.z + 0.03); shMesh.setMatrixAt(n, m);
+      n++;
+    }
+    headMesh.count = n; shMesh.count = n;
+    headMesh.instanceMatrix.needsUpdate = true;
+    shMesh.instanceMatrix.needsUpdate = true;
+  }
+
+  function seatInfo(seatId) {
+    const p = positions[seatId];
+    if (!p) return null;
+    const eyeY = p.y + 0.62;
+    const el = p.seat.el;
+    const cat = (el.dataset.cat || p.cat || 'classic').toLowerCase();
+    const price = Number(el.dataset.price || 0);
+    const dist = Math.max(0.5, p.z);
+    const up = Math.atan2(screenCY - eyeY, dist) * 180 / Math.PI;
+    const fill = 2 * Math.atan((screenW / 2) / dist) * 180 / Math.PI;
+    return { id: seatId, cat, price, dist, up, fill };
+  }
+
+  function applySeatCamera() {
+    const p = positions[seatView.seat];
+    if (!p) return;
+    camera.position.set(p.x, p.y + 0.62, p.z - 0.16);
+    const dir = screenCentre.clone().sub(camera.position).normalize();
+    dir.applyQuaternion(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), seatView.yaw));
+    const right = new THREE.Vector3().crossVectors(dir, new THREE.Vector3(0, 1, 0)).normalize();
+    dir.applyQuaternion(new THREE.Quaternion().setFromAxisAngle(right, seatView.pitch));
+    camera.lookAt(camera.position.clone().add(dir));
+    camera.fov = seatView.fov;
+    camera.updateProjectionMatrix();
+  }
+
+  function enterSeat(seatId) {
+    if (!positions[seatId]) return false;
+    seatView.on = true; seatView.seat = seatId;
+    seatView.yaw = 0; seatView.pitch = 0; seatView.fov = 58;
+    updateHeads(seatId);
+    placeMarks();
+    applyCamera(); render();
+    wrap.dispatchEvent(new CustomEvent('hall3d:seatview', { bubbles: true, detail: { on: true, info: seatInfo(seatId) } }));
+    return true;
+  }
+
+  function exitSeat() {
+    seatView.on = false; seatView.seat = null;
+    headMesh.count = 0; shMesh.count = 0;
+    camera.fov = 40;
+    state.radius = state.fit;
+    placeMarks();
+    applyCamera(); render();
+    wrap.dispatchEvent(new CustomEvent('hall3d:seatview', { bubbles: true, detail: { on: false } }));
   }
 
   // ---- camera
@@ -451,6 +545,7 @@ function build(room) {
   }
 
   function applyCamera() {
+    if (seatView.on) { applySeatCamera(); return; }
     const r = state.radius;
     camera.position.set(
       state.target.x + r * Math.sin(state.phi) * Math.cos(state.theta),
@@ -494,7 +589,11 @@ function build(room) {
       const p = [...pointers.values()];
       const d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
       if (pinchStart) {
-        state.radius = Math.max(state.fit * 0.42, Math.min(state.fit * 2.1, state.radius * (pinchStart / d)));
+        if (seatView.on) {
+          seatView.fov = Math.max(20, Math.min(64, seatView.fov * (pinchStart / d)));
+        } else {
+          state.radius = Math.max(state.fit * 0.42, Math.min(state.fit * 2.1, state.radius * (pinchStart / d)));
+        }
         pinchStart = d;
         applyCamera(); render();
       }
@@ -505,6 +604,12 @@ function build(room) {
     const dx = e.clientX - last.x, dy = e.clientY - last.y;
     last = { x: e.clientX, y: e.clientY };
     moved += Math.abs(dx) + Math.abs(dy);
+    if (seatView.on) {
+      seatView.yaw = Math.max(-0.85, Math.min(0.85, seatView.yaw - dx * 0.004));
+      seatView.pitch = Math.max(-0.4, Math.min(0.4, seatView.pitch - dy * 0.003));
+      applyCamera(); render();
+      return;
+    }
     state.theta = Math.max(baseTheta - 0.95, Math.min(baseTheta + 0.95, state.theta + dx * 0.006));
     state.phi = Math.max(0.30, Math.min(1.44, state.phi - dy * 0.004));
     applyCamera(); render();
@@ -534,7 +639,11 @@ function build(room) {
 
   canvasHost.addEventListener('wheel', (e) => {
     e.preventDefault();
-    state.radius = Math.max(state.fit * 0.42, Math.min(state.fit * 2.1, state.radius + e.deltaY * 0.02));
+    if (seatView.on) {
+      seatView.fov = Math.max(20, Math.min(64, seatView.fov + e.deltaY * 0.04));
+    } else {
+      state.radius = Math.max(state.fit * 0.42, Math.min(state.fit * 2.1, state.radius + e.deltaY * 0.02));
+    }
     applyCamera(); render();
   }, { passive: false });
 
@@ -569,6 +678,18 @@ function build(room) {
 
   return {
     wrap,
+    debug: () => ({
+      cam: camera.position.toArray().map((v) => +v.toFixed(2)),
+      fov: camera.fov,
+      dir: camera.getWorldDirection(new THREE.Vector3()).toArray().map((v) => +v.toFixed(2)),
+      seat: seatView.seat,
+      pos: seatView.seat ? positions[seatView.seat] && { x: +positions[seatView.seat].x.toFixed(2), y: +positions[seatView.seat].y.toFixed(2), z: +positions[seatView.seat].z.toFixed(2), ri: positions[seatView.seat].ri } : null,
+      screenCY: +screenCY.toFixed(2), heads: headMesh.count, hallW: +hallW.toFixed(2), zBack: +zBack.toFixed(2)
+    }),
+    enterSeat,
+    exitSeat,
+    seatInfo,
+    isSeatView: () => seatView.on,
     dispose() {
       obs.disconnect();
       window.removeEventListener('resize', resize);
@@ -599,20 +720,71 @@ function mount() {
 
   const toggle = document.createElement('div');
   toggle.className = 'hall3d-toggle';
-  toggle.innerHTML = '<button type="button" data-view="3d" class="on">3D hall</button><button type="button" data-view="plan">Plan</button>';
+  toggle.innerHTML = '<button type="button" data-view="3d" class="on">3D hall</button>'
+    + '<button type="button" data-view="plan">Plan</button>'
+    + '<button type="button" data-view="seat" class="seat-cta" disabled>View from seat</button>';
   room.insertBefore(toggle, room.querySelector('.hall3d'));
+
   const hint = document.createElement('div');
   hint.className = 'hall3d-hint';
   hint.textContent = 'Drag to orbit \xB7 pinch to zoom \xB7 tap a seat';
   room.insertBefore(hint, toggle.nextSibling);
+
+  const cap = document.createElement('div');
+  cap.className = 'hall3d-seatcap';
+  view.wrap.appendChild(cap);
+
+  const seatBtn = toggle.querySelector('[data-view="seat"]');
+  const CAT = { classic: 'Classic', prime: 'Prime', recliner: 'Recliner' };
+
+  function refreshSeatBtn() {
+    const sel = room.querySelectorAll('.seat.sel');
+    const last = sel.length ? sel[sel.length - 1].dataset.seat : '';
+    seatBtn.dataset.seat = last || '';
+    seatBtn.disabled = !last;
+    seatBtn.classList.toggle('on', view.isSeatView());
+  }
+  room.querySelectorAll('.seat').forEach((el) => {
+    new MutationObserver(refreshSeatBtn).observe(el, { attributes: true, attributeFilter: ['class'] });
+  });
+
+  view.wrap.addEventListener('hall3d:seatview', (e) => {
+    const d = e.detail || {};
+    if (d.on && d.info) {
+      const i = d.info;
+      cap.innerHTML = '<b>From ' + i.id + '</b><span>' + (CAT[i.cat] || 'Classic') + ' \xB7 \u20B9' + i.price + '</span>'
+        + '<span>screen ' + i.dist.toFixed(1) + ' m ahead \xB7 ' + Math.abs(i.up).toFixed(0) + '\u00B0 ' + (i.up >= 0 ? 'up' : 'down') + '</span>';
+      cap.classList.add('on');
+      hint.textContent = 'Drag to look \xB7 tap a seat to compare';
+      room.classList.add('hall3d-on');
+    } else {
+      cap.classList.remove('on');
+      hint.textContent = 'Drag to orbit \xB7 pinch to zoom \xB7 tap a seat';
+    }
+    refreshSeatBtn();
+  });
+
   toggle.addEventListener('click', (e) => {
     const b = e.target.closest('button');
-    if (!b) return;
-    const three = b.dataset.view === '3d';
+    if (!b || b.disabled) return;
+    const v = b.dataset.view;
+    if (v === 'seat') {
+      const id = b.dataset.seat || '';
+      if (!id) return;
+      room.classList.add('hall3d-on');
+      toggle.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b || x.dataset.view === '3d'));
+      view.enterSeat(id);
+      return;
+    }
+    if (view.isSeatView()) view.exitSeat();
+    const three = v === '3d';
     room.classList.toggle('hall3d-on', three);
     toggle.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
     if (three) view.resize();
   });
+
+  refreshSeatBtn();
+  window.__hall3d = view;
 
   view.wrap.addEventListener('hall3d:slow', () => {
     room.classList.remove('hall3d-on');
