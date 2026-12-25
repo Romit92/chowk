@@ -1,7 +1,7 @@
 {
-  "build": 20261233,
-  "version": "1.5.2",
-  "notes": "3D hall seat picker",
+  "build": 20261234,
+  "version": "1.5.3",
+  "notes": "view from this seat",
   "apk": "https://github.com/Romit92/chowk/releases/download/apk-latest/chowk.apk",
   "web": "https://romit92.github.io/chowk/"
 }
