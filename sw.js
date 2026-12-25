@@ -1,6 +1,6 @@
 /* Chowk service worker — app shell cache, network-first for the shell */
-const CACHE = 'chowk-shell-v1';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
+const CACHE = 'chowk-shell-v2';
+const SHELL = ['./', './index.html', './version.json', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();
