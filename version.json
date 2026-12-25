@@ -1,7 +1,7 @@
 {
-  "build": 20261230,
-  "version": "1.4.0",
-  "notes": "admin moved out, liquid glass, popup sheets",
+  "build": 20261231,
+  "version": "1.5.0",
+  "notes": "3D hall seat picker",
   "apk": "https://github.com/Romit92/chowk/releases/download/apk-latest/chowk.apk",
   "web": "https://romit92.github.io/chowk/"
 }

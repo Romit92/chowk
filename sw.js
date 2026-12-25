@@ -1,7 +1,7 @@
 /* Chowk service worker — app shell cache, network-first for the shell */
-const CACHE = 'chowk-shell-v6';
+const CACHE = 'chowk-shell-v7';
 const SHELL = ['./', './index.html', './version.json', './manifest.webmanifest', './icon-192.png', './icon-512.png',
-  './fonts/gambetta-400.woff2', './fonts/gambetta-500.woff2', './fonts/gambetta-600.woff2', './fonts/gambetta-700.woff2'];
+  './fonts/gambetta-400.woff2', './fonts/gambetta-500.woff2', './fonts/gambetta-600.woff2', './fonts/gambetta-700.woff2', './seat3d.js', './vendor/three.module.min.js'];
 
 self.addEventListener('install', (e) => {
   self.skipWaiting();

@@ -951,6 +951,24 @@ th,td{padding:10px}
 .seat.taken .s-cushion,.seat.taken .s-back{opacity:.3}
 .seat:not(.taken):not(.sel):hover{transform:translateZ(4px) scale(1.06)}
 
+
+/* ---------- 3D hall ---------- */
+.hall3d{position:relative; margin:6px 0 0}
+.hall3d-canvas{position:relative; width:100%; height:clamp(260px, 40vh, 360px); border-radius:20px; overflow:hidden;
+  background:radial-gradient(120% 90% at 50% 0%, rgba(244,198,90,.10), transparent 62%), linear-gradient(180deg,#0b0d12,#070809);
+  border:1px solid rgba(255,255,255,.10); touch-action:none; cursor:grab}
+.hall3d-canvas:active{cursor:grabbing}
+.hall3d-canvas canvas{display:block; width:100%; height:100%}
+.seat-room.hall3d-on .seat-scene{display:none}
+.hall3d-toggle{display:flex; gap:6px; justify-content:center; margin:10px 0 2px}
+.hall3d-toggle button{font-family:var(--mono); font-size:10px; letter-spacing:.14em; text-transform:uppercase;
+  padding:7px 14px; border-radius:999px; color:var(--muted);
+  border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.05)}
+.hall3d-toggle button.on{color:#171006; background:linear-gradient(180deg,#ffe08a,#e6b143); border-color:rgba(255,224,138,.9);
+  box-shadow:0 10px 22px -14px rgba(244,198,90,.9), inset 0 1px 0 rgba(255,255,255,.6)}
+.hall3d-hint{text-align:center; font-family:var(--mono); font-size:8.5px; letter-spacing:.16em; text-transform:uppercase;
+  color:rgba(255,255,255,.32); margin:8px 0 0}
+
 .update-card{position:fixed; left:50%; bottom:calc(22px + env(safe-area-inset-bottom)); z-index:96; width:min(440px,calc(100% - 24px));
   display:flex; gap:13px; align-items:flex-start; padding:15px 17px; border-radius:20px;
   background:linear-gradient(155deg,rgba(52,44,24,.72),rgba(14,16,20,.86));
@@ -3983,7 +4001,7 @@ var o=t=>String(t??"").replace(/[&<>"']/g,e=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 </script>
 <script>
 (function(){
-  var BUILD=20261230, VURL="https://romit92.github.io/chowk/version.json",
+  var BUILD=20261231, VURL="https://romit92.github.io/chowk/version.json",
       APK="https://github.com/Romit92/chowk/releases/download/apk-latest/chowk.apk";
   var KEY="chowk.update.skipped", CUR=null;
   function nativeApp(){try{return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())}catch(e){return false}}
@@ -4014,5 +4032,6 @@ var o=t=>String(t??"").replace(/[&<>"']/g,e=>({"&":"&amp;","<":"&lt;",">":"&gt;"
   setInterval(check,1800000);
 })();
 </script>
+  <script type="module" src="./seat3d.js"></script>
 </body>
 </html>
