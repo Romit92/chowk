@@ -303,6 +303,7 @@ function build(room) {
   const seatGeo = new THREE.BoxGeometry(0.5, 0.24, 0.46);
   const backGeo = new THREE.BoxGeometry(0.5, 0.56, 0.13);
   const armGeo = new THREE.BoxGeometry(0.09, 0.16, 0.44);
+  const topGeo = new THREE.BoxGeometry(0.46, 0.03, 0.42);
 
   const groups = {};
   Object.keys(BAND).forEach((b) => { groups[b] = []; });
@@ -335,6 +336,9 @@ function build(room) {
     const seatMesh = new THREE.InstancedMesh(seatGeo, mat, list.length);
     const backMesh = new THREE.InstancedMesh(backGeo, backMat, list.length);
     const armMesh = new THREE.InstancedMesh(armGeo, armMat, list.length * 2);
+    const topMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62, metalness: 0.08 });
+    const topMesh = new THREE.InstancedMesh(topGeo, topMat, list.length);
+    const topColor = new THREE.Color(BAND[band].cush).multiplyScalar(1.45);
     const m = new THREE.Matrix4();
     const tilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -0.16);
     const one = new THREE.Vector3(1, 1, 1);
@@ -347,6 +351,9 @@ function build(room) {
       armMesh.setMatrixAt(i * 2, m);
       m.makeTranslation(s.x + 0.29, s.y + 0.14, s.z);
       armMesh.setMatrixAt(i * 2 + 1, m);
+      m.makeTranslation(s.x, s.y + 0.125, s.z);
+      topMesh.setMatrixAt(i, m);
+      topMesh.setColorAt(i, s.seat.taken ? takenColor : topColor);
       const base = s.seat.taken ? takenColor : bandColor;
       seatMesh.setColorAt(i, base);
       backMesh.setColorAt(i, s.seat.taken ? takenColor : backColor);
@@ -355,24 +362,42 @@ function build(room) {
     seatMesh.instanceMatrix.needsUpdate = true;
     backMesh.instanceMatrix.needsUpdate = true;
     armMesh.instanceMatrix.needsUpdate = true;
+    topMesh.instanceMatrix.needsUpdate = true;
+    if (topMesh.instanceColor) topMesh.instanceColor.needsUpdate = true;
     seatMesh.userData = { list: list.map((s) => s.seat) };
     backMesh.userData = { list: list.map((s) => s.seat), isBack: true };
     armMesh.userData = { list: null };
-    scene.add(seatMesh, backMesh, armMesh);
+    scene.add(seatMesh, backMesh, armMesh, topMesh);
     meshes.push(seatMesh, backMesh);
   });
 
-  // ---- gold markers above selected seats
-  const hiGeo = new THREE.ConeGeometry(0.2, 0.62, 4);
-  const hiMat = new THREE.MeshBasicMaterial({ color: 0xffe49b, depthTest: false, transparent: true, opacity: 0.97, toneMapped: false });
-  const highlights = [];
+  // ---- selected seats: a gold seat drawn on top plus an in-scene light beam
+  const goldMat = new THREE.MeshStandardMaterial({
+    color: 0xffd777, emissive: 0xffb32e, emissiveIntensity: 0.85,
+    roughness: 0.34, metalness: 0.35
+  });
+  const beamMat = new THREE.MeshBasicMaterial({
+    color: 0xfff0c8, transparent: true, opacity: 0.11,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, toneMapped: false
+  });
+  const ringMat = new THREE.MeshBasicMaterial({
+    color: 0xffe49b, transparent: true, opacity: 0.85,
+    blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false
+  });
+  const selMarks = [];
   for (let i = 0; i < 8; i++) {
-    const mesh = new THREE.Mesh(hiGeo, hiMat);
-    mesh.rotation.x = Math.PI;
-    mesh.renderOrder = 999;
-    mesh.visible = false;
-    scene.add(mesh);
-    highlights.push(mesh);
+    const g = new THREE.Group();
+    const cush = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.27, 0.5), goldMat);
+    const bk = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.6, 0.15), goldMat);
+    bk.position.set(0, 0.36, -0.2);
+    bk.rotation.x = -0.16;
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.2, 3.4, 16, 1, true), beamMat);
+    beam.position.set(0, 2.0, 0);
+    g.add(cush, bk, beam);
+    g.visible = false;
+    g.renderOrder = 990;
+    scene.add(g);
+    selMarks.push(g);
   }
 
   let raf = 0;
@@ -389,12 +414,12 @@ function build(room) {
       if (on) sel.push(r.seat);
     });
     meshes.forEach((m) => { if (m.instanceColor) m.instanceColor.needsUpdate = true; });
-    highlights.forEach((h, i) => {
+    selMarks.forEach((g, i) => {
       const s = sel[i];
       const p = s && positions[s.id];
-      if (!p) { h.visible = false; return; }
-      h.position.set(p.x, p.y + 1.55, p.z + 0.02);
-      h.visible = true;
+      if (!p) { g.visible = false; return; }
+      g.position.set(p.x, p.y, p.z);
+      g.visible = true;
     });
     render();
   }
@@ -408,7 +433,7 @@ function build(room) {
   const sphere = focus.getBoundingSphere(new THREE.Sphere());
 
   const target = new THREE.Vector3(0, screenCY * 0.60, zFront + depth * 0.30);
-  const eye = new THREE.Vector3(hallW * 0.16, zBack + 5.5 - RAKE * 0.6, zBack + 7.6);
+  const eye = new THREE.Vector3(hallW * 0.15, zBack + 5.0 - RAKE * 0.6, zBack + 6.4);
   const dv = eye.clone().sub(target);
   const baseTheta = Math.atan2(dv.z, dv.x);
   const state = {
