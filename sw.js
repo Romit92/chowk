@@ -20,6 +20,7 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;          // fonts and other origins go straight to the network
+  if (url.searchParams.has('t')) return;               // update checks always go to the network, never cached
   if (req.mode === 'navigate') {
     // network first so a new build lands, cache as the offline fallback
     e.respondWith(

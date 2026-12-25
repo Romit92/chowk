@@ -910,7 +910,9 @@ th,td{padding:10px}
 
 .seat-scene{perspective:1400px; perspective-origin:50% 26%; padding-top:0; margin-top:-42px}
 .seat-floor{transform:rotateX(var(--tilt,54deg)) scale(calc(var(--zoom,1) * .78)); transform-style:preserve-3d}
-.row{transform:translateZ(calc(var(--i) * 5px)); transform-style:preserve-3d}
+.row{display:flex; align-items:center; width:100%; gap:4px; transform:translateZ(calc(var(--i) * 5px)); transform-style:preserve-3d}
+.row-label{position:relative; top:-7px; flex:0 0 14px; text-align:right; margin-right:6px}
+.row-seats{flex:1 1 auto}
 .row-seats{transform-style:preserve-3d}
 .seat{transform-style:preserve-3d; background:linear-gradient(180deg,#3b4352,#232a34); border-color:rgba(255,255,255,.12)}
 .seat .s-cushion{position:absolute; inset:0; border-radius:inherit; transform:translateZ(-6px);
@@ -922,11 +924,11 @@ th,td{padding:10px}
 .seat[data-cat="prime"] .s-back{background:linear-gradient(180deg,#6b7a95,#3a4353)}
 .seat[data-cat="recliner"]{background:linear-gradient(180deg,#7a6791,#413552)}
 .seat[data-cat="recliner"] .s-back{background:linear-gradient(180deg,#8a76a4,#4a3d5e)}
-.seat.sel{background:linear-gradient(180deg,#ffe49b,#e8b53f)}
+.seat.sel{background:linear-gradient(180deg,#ffe49b,#e8b53f); transform:translateZ(3px) scale(1.02); box-shadow:0 0 0 1px #ffe9b3, 0 0 14px rgba(244,198,90,.55)}
 .seat.sel .s-back{background:linear-gradient(180deg,#ffe9b3,#c99a2c)}
 .seat.taken{background:#15181d}
 .seat.taken .s-cushion,.seat.taken .s-back{opacity:.3}
-.seat:not(.taken):not(.sel):hover{transform:translateZ(20px) scale(1.26)}
+.seat:not(.taken):not(.sel):hover{transform:translateZ(7px) scale(1.1)}
 
 .update-card{position:fixed; left:50%; bottom:calc(22px + env(safe-area-inset-bottom)); z-index:96; width:min(440px,calc(100% - 24px));
   display:flex; gap:13px; align-items:flex-start; padding:15px 17px; border-radius:20px;
@@ -3962,7 +3964,7 @@ var o=t=>String(t??"").replace(/[&<>"']/g,e=>({"&":"&amp;","<":"&lt;",">":"&gt;"
 </script>
 <script>
 (function(){
-  var BUILD=20261225, VURL="https://romit92.github.io/chowk/version.json",
+  var BUILD=20261226, VURL="https://romit92.github.io/chowk/version.json",
       APK="https://github.com/Romit92/chowk/releases/download/apk-latest/chowk.apk";
   var KEY="chowk.update.skipped", CUR=null;
   function nativeApp(){try{return !!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())}catch(e){return false}}
